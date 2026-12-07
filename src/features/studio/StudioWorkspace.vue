@@ -1,21 +1,33 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { Activity, Bell, CalendarClock, Grid2X2, LibraryBig, Play, Plus, RefreshCw, Settings2 } from '@lucide/vue'
 import DashboardView from '../dashboard/DashboardView.vue'
+import PublicationsScreen from '../publications/components/PublicationsScreen.vue'
+import SessionMenu from '../session/components/SessionMenu.vue'
+import { useSession } from '../session/useSession'
 import LibraryScreen from './components/LibraryScreen.vue'
 import MetadataEditorScreen from './components/MetadataEditorScreen.vue'
 import UploadScreen from './components/UploadScreen.vue'
 import { uploadVideo } from './api/content.api'
 import type { LibraryItem } from './data/library.fixtures'
 
-type Screen = 'library' | 'editor' | 'upload'
+type Screen = 'library' | 'editor' | 'upload' | 'publications'
 const screen = ref<Screen>('library')
 const moduleView = ref<'studio' | 'module4'>('studio')
 const demoItem = ref<LibraryItem | null>(null)
 const contentId = ref<string | null>(null)
+const publishId = ref<string | null>(null)
 const libraryKey = ref(0)
 
-const pageLabel = computed(() => ({ library: 'Biblioteca', editor: 'Editar metadatos', upload: 'Subir video' })[screen.value])
+const pageLabel = computed(() => ({ library: 'Biblioteca', editor: 'Editar metadatos', upload: 'Subir video', publications: 'Publicaciones' })[screen.value])
+
+const { restoreSession } = useSession()
+onMounted(() => { void restoreSession() })
+
+function showPublications(id: string | null = null): void {
+  publishId.value = id
+  screen.value = 'publications'
+}
 
 function showLibrary(): void {
   screen.value = 'library'
@@ -56,7 +68,7 @@ function openEditorById(): void {
         <nav class="rail-navigation" aria-label="Módulos">
           <button type="button" class="rail-link" aria-label="Biblioteca" :class="{ active: screen === 'library' }" :aria-current="screen === 'library' ? 'page' : undefined" @click="showLibrary"><LibraryBig :size="20" /><span>Biblioteca</span></button>
           <button type="button" class="rail-link" aria-label="Panel Módulo 4" :class="{ active: moduleView === 'module4' }" @click="moduleView = 'module4'"><Grid2X2 :size="20" /><span>Panel Módulo 4</span></button>
-          <button type="button" class="rail-link unavailable" aria-label="Programación no disponible" disabled title="La programación aún no tiene endpoint HTTP"><CalendarClock :size="20" /><span>Programación</span></button>
+          <button type="button" class="rail-link" aria-label="Publicaciones" :class="{ active: screen === 'publications' }" :aria-current="screen === 'publications' ? 'page' : undefined" @click="showPublications()"><CalendarClock :size="20" /><span>Publicaciones</span></button>
           <button type="button" class="rail-link unavailable" aria-label="Actividad no disponible" disabled title="La actividad todavía no forma parte de estas pantallas"><Activity :size="20" /><span>Actividad</span></button>
         </nav>
         <div class="rail-bottom"><button type="button" class="rail-link unavailable" aria-label="Ajustes no disponibles" disabled title="Ajustes no disponibles"><Settings2 :size="20" /><span>Ajustes</span></button><span class="module-avatar" role="img" aria-label="Módulo 1">M1</span></div>
@@ -65,11 +77,12 @@ function openEditorById(): void {
       <div class="studio-workspace">
         <header class="studio-topbar">
           <div class="product-heading"><strong>PubTube Studio</strong><p>Consola editorial de automatización y orquestación de video</p></div>
-          <div class="topbar-actions"><button class="topbar-icon" type="button" aria-label="Actualizar biblioteca" :disabled="screen !== 'library'" @click="libraryKey++"><RefreshCw :size="18" /></button><button class="topbar-icon" type="button" aria-label="Notificaciones no disponibles" title="Notificaciones no disponibles en esta versión" disabled><Bell :size="18" /></button><button class="button button-primary" type="button" @click="startUpload"><Plus :size="17" /> Nuevo video</button><span class="module-avatar top-avatar" role="img" aria-label="Módulo 1">M1</span></div>
+          <div class="topbar-actions"><button class="topbar-icon" type="button" aria-label="Actualizar biblioteca" :disabled="screen !== 'library'" @click="libraryKey++"><RefreshCw :size="18" /></button><button class="topbar-icon" type="button" aria-label="Notificaciones no disponibles" title="Notificaciones no disponibles en esta versión" disabled><Bell :size="18" /></button><button class="button button-primary" type="button" @click="startUpload"><Plus :size="17" /> Nuevo video</button><SessionMenu /></div>
         </header>
         <main class="studio-content" :aria-label="pageLabel">
           <LibraryScreen v-if="screen === 'library'" :key="libraryKey" @open-demo="openDemo" @edit-by-id="openEditorById" />
-          <MetadataEditorScreen v-else-if="screen === 'editor'" :initial-content-id="contentId" :demo-item="demoItem" @back="showLibrary" @upload="startUpload" />
+          <MetadataEditorScreen v-else-if="screen === 'editor'" :initial-content-id="contentId" :demo-item="demoItem" @back="showLibrary" @upload="startUpload" @track-publication="showPublications" />
+          <PublicationsScreen v-else-if="screen === 'publications'" :initial-publish-id="publishId" />
           <UploadScreen v-else :upload-file="uploadVideo" @back="showLibrary" @open-content="openContent" />
         </main>
       </div>
