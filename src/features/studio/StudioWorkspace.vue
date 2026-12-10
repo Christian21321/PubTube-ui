@@ -9,8 +9,9 @@ import { uploadVideo } from './api/content.api'
 import type { LibraryItem } from './data/library.fixtures'
 
 type Screen = 'library' | 'editor' | 'upload'
+type ModuleView = 'studio' | 'module4' | 'activity'
 const screen = ref<Screen>('library')
-const moduleView = ref<'studio' | 'module4'>('studio')
+const moduleView = ref<ModuleView>('studio')
 const demoItem = ref<LibraryItem | null>(null)
 const contentId = ref<string | null>(null)
 const libraryKey = ref(0)
@@ -18,6 +19,7 @@ const libraryKey = ref(0)
 const pageLabel = computed(() => ({ library: 'Biblioteca', editor: 'Editar metadatos', upload: 'Subir video' })[screen.value])
 
 function showLibrary(): void {
+  moduleView.value = 'studio'
   screen.value = 'library'
   demoItem.value = null
   contentId.value = null
@@ -55,9 +57,9 @@ function openEditorById(): void {
         <button class="brand-mark" type="button" aria-label="PubTube Studio, inicio" @click="showLibrary"><Play :size="18" fill="currentColor" /></button>
         <nav class="rail-navigation" aria-label="Módulos">
           <button type="button" class="rail-link" aria-label="Biblioteca" :class="{ active: screen === 'library' }" :aria-current="screen === 'library' ? 'page' : undefined" @click="showLibrary"><LibraryBig :size="20" /><span>Biblioteca</span></button>
-          <button type="button" class="rail-link" aria-label="Panel Módulo 4" :class="{ active: moduleView === 'module4' }" @click="moduleView = 'module4'"><Grid2X2 :size="20" /><span>Panel Módulo 4</span></button>
+          <button type="button" class="rail-link" aria-label="Panel Módulo 4" :class="{ active: moduleView === 'module4' }" :aria-current="moduleView === 'module4' ? 'page' : undefined" @click="moduleView = 'module4'"><Grid2X2 :size="20" /><span>Panel Módulo 4</span></button>
           <button type="button" class="rail-link unavailable" aria-label="Programación no disponible" disabled title="La programación aún no tiene endpoint HTTP"><CalendarClock :size="20" /><span>Programación</span></button>
-          <button type="button" class="rail-link unavailable" aria-label="Actividad no disponible" disabled title="La actividad todavía no forma parte de estas pantallas"><Activity :size="20" /><span>Actividad</span></button>
+          <button type="button" class="rail-link" aria-label="Actividad" :class="{ active: moduleView === 'activity' }" :aria-current="moduleView === 'activity' ? 'page' : undefined" @click="moduleView = 'activity'"><Activity :size="20" /><span>Actividad</span></button>
         </nav>
         <div class="rail-bottom"><button type="button" class="rail-link unavailable" aria-label="Ajustes no disponibles" disabled title="Ajustes no disponibles"><Settings2 :size="20" /><span>Ajustes</span></button><span class="module-avatar" role="img" aria-label="Módulo 1">M1</span></div>
       </aside>
@@ -78,6 +80,11 @@ function openEditorById(): void {
     <div v-show="moduleView === 'module4'" class="module4-view">
       <div class="module4-toolbar"><button class="button button-primary" type="button" @click="moduleView = 'studio'"><LibraryBig :size="16" /> Volver a PubTube Studio</button><span>Dashboard existente del Módulo 4</span></div>
       <DashboardView />
+    </div>
+
+    <div v-show="moduleView === 'activity'" class="module4-view">
+      <div class="module4-toolbar"><button class="button button-primary" type="button" @click="moduleView = 'studio'"><LibraryBig :size="16" /> Volver a PubTube Studio</button><span>Historial editorial del Módulo 4</span></div>
+      <slot name="activity" />
     </div>
   </div>
 </template>
